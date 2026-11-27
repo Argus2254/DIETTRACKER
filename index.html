@@ -133,6 +133,15 @@
     white-space: nowrap;
   }
 
+  /* 当日总价（不起眼的小字） */
+  .total-price {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-light);
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+
   /* ---------- 食物库 ---------- */
   .food-list {
     max-height: 560px; overflow-y: auto;
@@ -171,7 +180,7 @@
     transform: scale(0.96); background: var(--fill-accent); border-color: var(--fill-accent-dark);
   }
 
-  /* 克数小字 */
+  /* 克数 / 价格小字 */
   .food-grams {
     font-size: 0.72em;
     font-weight: 500;
@@ -444,6 +453,10 @@
     display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
   }
   .form-row.three-col label { font-size: 0.7rem; }
+  .form-row.two-col {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .form-row.two-col label { font-size: 0.7rem; }
   
   .form-actions {
     display: flex; gap: 8px; margin-top: 16px;
@@ -699,6 +712,7 @@
     .calendar-grid { gap: 4px; }
     .calendar-weekdays { gap: 4px; }
     .form-row.three-col { grid-template-columns: 1fr; }
+    .form-row.two-col { grid-template-columns: 1fr; }
     .fm-actions { flex-direction: column; }
     .panel-header-actions .btn { padding: 6px 9px; font-size: 0.74rem; }
   }
@@ -758,6 +772,7 @@
     <section class="panel panel-intake">
       <div class="panel-header">
         <h2 id="currentDateTitle">📊 当日摄入</h2>
+        <span class="total-price" id="totalPrice"></span>
       </div>
       <div class="summary-cards" id="summaryCards"></div>
       <div class="selected-header">
@@ -853,9 +868,15 @@
             <input type="text" id="foodCategoryInput" list="categoryOptions" placeholder="如：主食 / 肉蛋奶 / 蔬菜 / 水果">
             <datalist id="categoryOptions"></datalist>
           </div>
-          <div class="form-row">
-            <label>份量 (g) <span style="font-weight:400;font-size:0.75rem;color:var(--text-light)">（填写后可双向自动换算）</span></label>
-            <input type="number" id="foodGramsInput" min="0" step="1" placeholder="例如 100">
+          <div class="form-row two-col">
+            <div>
+              <label>份量 (g) <span style="font-weight:400;font-size:0.75rem;color:var(--text-light)">（可双向换算）</span></label>
+              <input type="number" id="foodGramsInput" min="0" step="1" placeholder="例如 100">
+            </div>
+            <div>
+              <label>价格 (¥) <span style="font-weight:400;font-size:0.75rem;color:var(--text-light)">（每份，可不填）</span></label>
+              <input type="number" id="foodPriceInput" min="0" step="0.1" placeholder="例如 12.5">
+            </div>
           </div>
 
           <div class="form-divider"></div>
@@ -999,6 +1020,11 @@
     if (n === 0) return '0';
     if (Number.isInteger(n)) return String(n);
     return n.toFixed(1);
+  }
+  /* 价格格式化：最多两位小数，去掉多余的 0 */
+  function fmtPrice(n) {
+    const v = Math.round((Number(n) || 0) * 100) / 100;
+    return String(v);
   }
   function escapeHtml(s) {
     if (s == null) return '';
@@ -1307,15 +1333,16 @@
     else allData[date] = items;
   }
   function computeTotals(items) {
-    let energy = 0, protein = 0, sodium = 0;
+    let energy = 0, protein = 0, sodium = 0, price = 0;
     items.forEach(it => {
       const f = foodMap.get(it.foodId);
       if (!f) return;
       energy  += f.energy  * it.count;
       protein += f.protein * it.count;
       sodium  += f.sodium  * it.count;
+      price   += (Number(f.price) || 0) * it.count;
     });
-    return { energy, protein, sodium };
+    return { energy, protein, sodium, price };
   }
   function isFoodUsed(foodId) {
     for (const date in allData) {
@@ -1325,6 +1352,14 @@
   }
   function genFoodId() {
     return 'f_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* 生成食物名称后的小字（克数 · 价格） */
+  function buildFoodMetaTag(food) {
+    const parts = [];
+    if (food.grams > 0) parts.push(fmtNum(food.grams) + 'g');
+    if (Number(food.price) > 0) parts.push('¥' + fmtPrice(food.price));
+    return parts.length ? `<span class="food-grams">${parts.join(' · ')}</span>` : '';
   }
 
   /* ============================================================
@@ -1406,17 +1441,17 @@
       html += `<div class="food-category">${escapeHtml(cat)}</div>`;
       html += '<div class="food-chips">';
       groups[cat].forEach(food => {
-        const gTag = food.grams > 0
-          ? `<span class="food-grams">${fmtNum(food.grams)}g</span>` : '';
-        
+        const metaTag = buildFoodMetaTag(food);
+
         let tip = `${food.name}${food.grams > 0 ? ' (' + fmtNum(food.grams) + 'g)' : ''}`;
+        if (Number(food.price) > 0) tip += ` · ¥${fmtPrice(food.price)}`;
         tip += `\n本次: ⚡${fmtNum(food.energy)}kcal 🥩${fmtNum(food.protein)}g 🧂${fmtNum(food.sodium)}mg`;
         if (food.per100) {
           tip += `\n每百克: ⚡${fmtNum(round1(food.per100.energyKj / KJ_PER_KCAL))}kcal (${fmtNum(food.per100.energyKj)}kJ) 🥩${fmtNum(food.per100.protein)}g 🧂${fmtNum(food.per100.sodium)}mg`;
         }
 
         html += `<button type="button" class="food-chip" data-food-id="${food.id}"
-                   title="${escapeHtml(tip)}"><span class="chip-name">${escapeHtml(food.name)}</span>${gTag}</button>`;
+                   title="${escapeHtml(tip)}"><span class="chip-name">${escapeHtml(food.name)}</span>${metaTag}</button>`;
       });
       html += '</div>';
     }
@@ -1426,6 +1461,12 @@
   function renderDayIntake() {
     const items = getDayItems(currentDate);
     const totals = computeTotals(items);
+
+    /* 顶部不显眼的总价 */
+    const priceEl = $('totalPrice');
+    if (priceEl) {
+      priceEl.textContent = totals.price > 0 ? '合计 ¥' + fmtPrice(totals.price) : '';
+    }
 
     const cards = [
       { icon: '⚡', label: '能量',   unit: 'kcal', value: totals.energy,  goal: goals.energy },
@@ -1481,14 +1522,13 @@
       const frozenTag = food.frozen
         ? '<span class="portion-badge" style="background:#e3ecf7;color:#5b6f88;">❄️ 冻结</span>'
         : '';
-      const gramTag = food.grams > 0
-        ? `<span class="food-grams">${fmtNum(food.grams)}g</span>` : '';
+      const metaTag = buildFoodMetaTag(food);
 
       html += `
         <div class="selected-item" data-food-id="${food.id}">
           <div class="selected-info">
             <div class="selected-name">
-              ${escapeHtml(food.name)}${gramTag}
+              ${escapeHtml(food.name)}${metaTag}
               ${frozenTag}
               <span class="portion-badge">x${it.count}</span>
             </div>
@@ -1535,8 +1575,7 @@
     sorted.forEach(food => {
       const cat = food.category && food.category.trim() ? food.category.trim() : '未分类';
       const frozen = !!food.frozen;
-      const gramTag = food.grams > 0
-        ? `<span class="food-grams">${fmtNum(food.grams)}g</span>` : '';
+      const metaTag = buildFoodMetaTag(food);
       
       const per100Html = food.per100
         ? `<div class="fm-per100">
@@ -1551,7 +1590,7 @@
         <div class="fm-item ${frozen ? 'frozen' : ''}">
           <div class="fm-info">
             <div class="fm-name">
-              ${escapeHtml(food.name)}${gramTag}
+              ${escapeHtml(food.name)}${metaTag}
               <span class="fm-cat">${escapeHtml(cat)}</span>
               ${frozen ? '<span class="fm-badge-frozen">❄️ 已冻结</span>' : ''}
             </div>
@@ -1559,6 +1598,7 @@
               <span>⚡ ${fmtNum(food.energy)} kcal</span>
               <span>🥩 ${fmtNum(food.protein)} g</span>
               <span>🧂 ${fmtNum(food.sodium)} mg</span>
+              ${Number(food.price) > 0 ? `<span>💰 ¥${fmtPrice(food.price)}</span>` : ''}
             </div>
             ${per100Html}
           </div>
@@ -1657,6 +1697,7 @@
       $('foodNameInput').value     = food.name || '';
       $('foodCategoryInput').value = food.category || '';
       $('foodGramsInput').value    = food.grams > 0 ? fmtNum(food.grams) : '';
+      $('foodPriceInput').value    = Number(food.price) > 0 ? fmtPrice(food.price) : '';
       $('foodEnergyInput').value   = food.energy || '';
       $('foodProteinInput').value  = food.protein || '';
       $('foodSodiumInput').value   = food.sodium || '';
@@ -1680,6 +1721,7 @@
       $('foodNameInput').value      = '';
       $('foodCategoryInput').value  = '';
       $('foodGramsInput').value     = '';
+      $('foodPriceInput').value     = '';
       $('foodEnergyInput').value    = '';
       $('foodProteinInput').value   = '';
       $('foodSodiumInput').value    = '';
@@ -1716,6 +1758,10 @@
       return;
     }
     const category = $('foodCategoryInput').value.trim();
+
+    /* 价格（每份） */
+    const priceRaw = $('foodPriceInput').value.trim();
+    const price = Math.max(0, parseFloat(priceRaw) || 0);
 
     const gRaw = $('foodGramsInput').value.trim();
     const g = parseFloat(gRaw);
@@ -1782,12 +1828,12 @@
     if (editingFoodId) {
       const idx = foods.findIndex(f => f.id === editingFoodId);
       if (idx === -1) return;
-      const updated = { ...foods[idx], name, category, energy, protein, sodium };
+      const updated = { ...foods[idx], name, category, energy, protein, sodium, price };
       if (grams  != null) updated.grams  = grams;  else delete updated.grams;
       if (per100 != null) updated.per100 = per100; else delete updated.per100;
       foods[idx] = updated;
     } else {
-      const nf = { id: genFoodId(), name, category, energy, protein, sodium, frozen: false };
+      const nf = { id: genFoodId(), name, category, energy, protein, sodium, price, frozen: false };
       if (grams  != null) nf.grams  = grams;
       if (per100 != null) nf.per100 = per100;
       foods.push(nf);
@@ -1986,7 +2032,7 @@
           <div class="history-row ${date === currentDate ? 'history-current' : ''}">
             <div class="history-date">
               <div class="history-date-main">${formatDateLabel(date)}</div>
-              <div class="history-date-sub">${items.length} 项 · 共 ${count} 份${notes[date] ? ' · 📝' : ''}</div>
+              <div class="history-date-sub">${items.length} 项 · 共 ${count} 份${notes[date] ? ' · 📝' : ''}${t.price > 0 ? ' · ¥' + fmtPrice(t.price) : ''}</div>
             </div>
             <div class="history-nutri">
               <span class="${over ? 'over' : ''}">⚡ ${fmtNum(t.energy)}</span>
@@ -2277,7 +2323,7 @@
     });
 
     // 回车保存
-    ['foodNameInput','foodCategoryInput','foodGramsInput',
+    ['foodNameInput','foodCategoryInput','foodGramsInput','foodPriceInput',
      'foodEnergyInput','foodProteinInput','foodSodiumInput',
      'per100EnergyInput','per100ProteinInput','per100SodiumInput']
       .forEach(id => {
