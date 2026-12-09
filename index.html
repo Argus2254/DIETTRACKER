@@ -19,6 +19,7 @@
     --text-light: #8ba0b8;
     --green: #1eaa63;
     --red: #e63946;
+    --protein-over: #1e90ff;   /* 蛋白质超标时的蓝色 */
     --fill-accent: #aaffdd;
     --fill-accent-dark: #7fe8be;
     --shadow-sm: 0 2px 6px rgba(20, 40, 80, 0.06);
@@ -209,6 +210,11 @@
     display: flex; flex-direction: column; justify-content: space-between;
   }
   .card-over { background: #fff3f3; border-color: #ffc9c9; }
+  .card-over .card-value { color: var(--red); }
+  /* 蛋白质超标 → 蓝色 */
+  .card-over-blue { background: #eef7ff; border-color: #b8dcff; }
+  .card-over-blue .card-value { color: var(--protein-over); }
+
   .card-label {
     font-size: 0.75rem; font-weight: 700; color: var(--text-soft);
     letter-spacing: 0.03em; margin-bottom: 6px;
@@ -225,7 +231,7 @@
   .progress { height: 5px; background: #e2ecf8; border-radius: 10px; overflow: hidden; width: 100%; margin-top: auto; }
   .progress-fill { height: 100%; background: var(--fill-accent); border-radius: 10px; transition: width 0.3s, background 0.3s; }
   .progress-fill.fill-over { background: var(--red); }
-  .card-over .card-value { color: var(--red); }
+  .progress-fill.fill-over-blue { background: var(--protein-over); }
 
   /* ---------- 已选列表 ---------- */
   .selected-header {
@@ -531,6 +537,7 @@
     border-radius: 20px; white-space: nowrap;
   }
   .history-nutri .over { background: #ffe6e6; color: var(--red); font-weight: 600; }
+  .history-nutri .over-blue { background: #e6f2ff; color: var(--protein-over); font-weight: 600; }
   .history-actions { display: flex; gap: 4px; flex-shrink: 0; }
   .btn-mini {
     padding: 5px 12px; border-radius: 8px;
@@ -610,7 +617,7 @@
     display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
   }
   .calendar-day {
-    min-height: 70px; min-width: 0; border-radius: 12px;
+    min-height: 78px; min-width: 0; border-radius: 12px;
     border: 1px solid var(--border); background: #fbfdff;
     padding: 6px 2px; display: flex; flex-direction: column;
     align-items: center; justify-content: flex-start;
@@ -656,7 +663,74 @@
   .cal-num-energy { color: var(--primary-dark); }
   .cal-num-energy.over { color: var(--red); }
   .cal-num-protein { color: var(--green); }
+  .cal-num-protein.over { color: var(--protein-over); }  /* 蛋白质超标 → 蓝色 */
   .cal-num-empty { color: #c8d7ea; font-weight: 500; }
+
+  /* 每日总金额小字 */
+  .cal-num-price {
+    color: #b8860b;
+    font-weight: 700;
+    font-size: 0.56rem;
+    letter-spacing: -0.02em;
+  }
+  .calendar-day > .cal-num-price { margin-top: 2px; }
+
+  /* ---------- 整月柱形图 ---------- */
+  .cal-chart-wrap {
+    display: none;
+    margin-top: 16px;
+  }
+  .cal-chart-legend {
+    display: flex; gap: 12px; justify-content: center;
+    margin-bottom: 10px; font-size: 0.7rem;
+    color: var(--text-soft); flex-wrap: wrap;
+  }
+  .cal-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    height: 150px;
+    padding: 0 2px 20px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .cal-chart-group {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1px;
+    position: relative;
+  }
+  .cal-chart-bar {
+    width: 45%;
+    max-width: 9px;
+    min-height: 2px;
+    border-radius: 2px 2px 0 0;
+    transition: height 0.3s;
+  }
+  .cal-chart-bar.energy { background: var(--primary-dark); }
+  .cal-chart-bar.energy.over { background: var(--red); }
+  .cal-chart-bar.protein { background: var(--green); }
+  .cal-chart-bar.protein.over { background: var(--protein-over); }
+  .cal-chart-bar.empty { background: #e8eef7; }
+  .cal-chart-day-label {
+    position: absolute;
+    bottom: -17px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.55rem;
+    color: var(--text-light);
+    white-space: nowrap;
+  }
+  .cal-switch-hint {
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--text-light);
+    margin-top: 14px;
+    line-height: 1.5;
+  }
 
   .cal-legend {
     display: flex; gap: 14px; justify-content: center;
@@ -705,12 +779,14 @@
   }
 
   @media (max-width: 520px) {
-    .calendar-day { min-height: 62px; padding: 4px 1px; }
+    .calendar-day { min-height: 72px; padding: 4px 1px; }
     .cal-date-num { font-size: 0.76rem; }
     .cal-num { font-size: 0.5rem; letter-spacing: -0.04em; }
+    .cal-num-price { font-size: 0.48rem; }
     .cal-nums { margin-top: 3px; gap: 0; }
     .calendar-grid { gap: 4px; }
     .calendar-weekdays { gap: 4px; }
+    .cal-chart { height: 120px; }
     .form-row.three-col { grid-template-columns: 1fr; }
     .form-row.two-col { grid-template-columns: 1fr; }
     .fm-actions { flex-direction: column; }
@@ -719,6 +795,7 @@
 
   @media (max-width: 380px) {
     .cal-num { font-size: 0.45rem; letter-spacing: -0.05em; }
+    .cal-num-price { font-size: 0.43rem; }
     .cal-date-num { font-size: 0.72rem; }
   }
 </style>
@@ -944,12 +1021,27 @@
       </div>
       <div class="calendar-weekdays" id="calendarWeekdays"></div>
       <div class="calendar-grid" id="calendarGrid"></div>
+
+      <!-- 整月柱形图 -->
+      <div class="cal-chart-wrap" id="calChartWrap">
+        <div class="cal-chart-legend">
+          <span class="cal-legend-item"><span class="cal-dot" style="background:var(--primary-dark)"></span>能量</span>
+          <span class="cal-legend-item"><span class="cal-dot" style="background:var(--green)"></span>蛋白质</span>
+          <span class="cal-legend-item"><span class="cal-dot" style="background:var(--red)"></span>能量超标</span>
+          <span class="cal-legend-item"><span class="cal-dot" style="background:var(--protein-over)"></span>蛋白质超标</span>
+        </div>
+        <div class="cal-chart" id="calChart"></div>
+      </div>
+
       <div class="cal-legend">
         <div class="cal-legend-item"><span class="cal-dot" style="background:#eef4ff;border:1px solid var(--primary);"></span>今天</div>
         <div class="cal-legend-item"><span class="cal-dot" style="background:#fbfdff;border:1px solid var(--border-strong);"></span>有记录</div>
         <div class="cal-legend-item"><span class="cal-dot" style="background:#fff3f3;border:1px solid #ffc9c9;"></span>超热量目标</div>
+        <div class="cal-legend-item"><span class="cal-dot" style="background:#eef7ff;border:1px solid #b8dcff;"></span>超蛋白质目标</div>
         <div class="cal-legend-item"><span class="cal-dot" style="background:#f8fbff;border:1px dashed #c8d7ea;"></span>无记录</div>
       </div>
+
+      <div class="cal-switch-hint">💡 点击日历空白处切换「数字 / 柱形图」显示</div>
     </div>
   </div>
 </div>
@@ -1062,6 +1154,7 @@
 
   let currentDate = todayStr();
   let calYear, calMonth;
+  let calendarMode = 'numeric';   // 'numeric' | 'chart'
   let editingFoodId = null;
   let isSyncingInputs = false;
   let lastEditedSection = 'direct'; // 记录最后修改的是 direct 还是 per100
@@ -1469,21 +1562,33 @@
     }
 
     const cards = [
-      { icon: '⚡', label: '能量',   unit: 'kcal', value: totals.energy,  goal: goals.energy },
-      { icon: '🥩', label: '蛋白质', unit: 'g',    value: totals.protein, goal: goals.protein },
-      { icon: '🧂', label: '钠',     unit: 'mg',   value: totals.sodium,  goal: goals.sodium },
+      { icon: '⚡', label: '能量',   unit: 'kcal', value: totals.energy,  goal: goals.energy,  overStyle: 'red'  },
+      { icon: '🥩', label: '蛋白质', unit: 'g',    value: totals.protein, goal: goals.protein, overStyle: 'blue' },
+      { icon: '🧂', label: '钠',     unit: 'mg',   value: totals.sodium,  goal: goals.sodium,  overStyle: 'red'  },
     ];
     let cardsHtml = '';
     cards.forEach(c => {
       const pct  = c.goal > 0 ? Math.min(100, (c.value / c.goal) * 100) : 0;
       const over = c.goal > 0 && c.value > c.goal;
-      
+
+      let overClass = '';
+      let fillClass = '';
+      if (over) {
+        if (c.overStyle === 'blue') {
+          overClass = 'card-over-blue';
+          fillClass = 'fill-over-blue';
+        } else {
+          overClass = 'card-over';
+          fillClass = 'fill-over';
+        }
+      }
+
       cardsHtml += `
-        <div class="card ${over ? 'card-over' : ''}">
+        <div class="card ${overClass}">
           <div class="card-label">${c.icon} ${c.label}</div>
           <div class="card-value">${fmtNum(c.value)}</div>
           <div class="card-unit">/ ${fmtNum(c.goal)} ${c.unit}</div>
-          <div class="progress"><div class="progress-fill ${over ? 'fill-over' : ''}" style="width:${pct}%"></div></div>
+          <div class="progress"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
         </div>`;
     });
     $('summaryCards').innerHTML = cardsHtml;
@@ -1576,7 +1681,7 @@
       const cat = food.category && food.category.trim() ? food.category.trim() : '未分类';
       const frozen = !!food.frozen;
       const metaTag = buildFoodMetaTag(food);
-      
+
       const per100Html = food.per100
         ? `<div class="fm-per100">
             <span style="background:transparent; padding:0;">每百克：</span>
@@ -1886,6 +1991,7 @@
     const startWeekday = firstDay.getDay();
     const daysInMonth  = new Date(calYear, calMonth + 1, 0).getDate();
     const todayS       = todayStr();
+    const isChartMode  = calendarMode === 'chart';
 
     let html = '';
     for (let i = 0; i < startWeekday; i++) {
@@ -1896,7 +2002,8 @@
       const items   = allData[dStr] || [];
       const hasData = items.length > 0;
       const totals  = computeTotals(items);
-      const over    = hasData && goals.energy > 0 && totals.energy > goals.energy;
+      const over        = hasData && goals.energy > 0 && totals.energy > goals.energy;
+      const proteinOver = hasData && goals.protein > 0 && totals.protein > goals.protein;
       const isToday    = dStr === todayS;
       const isSelected = dStr === currentDate;
       const isFuture   = dStr > todayS;
@@ -1906,24 +2013,77 @@
       if (isSelected) classes += ' selected';
       if (isFuture)   classes += ' future';
 
-      const energyLine = hasData
-        ? `<div class="cal-num cal-num-energy ${over ? 'over' : ''}">${fmtNum(totals.energy)} kcal</div>`
-        : `<div class="cal-num cal-num-empty">— kcal</div>`;
-      const proteinLine = hasData
-        ? `<div class="cal-num cal-num-protein">${fmtNum(totals.protein)} g</div>`
-        : `<div class="cal-num cal-num-empty">— g</div>`;
+      /* 每日总金额（有消费时才显示） */
+      const priceLine = (hasData && totals.price > 0)
+        ? `<div class="cal-num cal-num-price">¥${fmtPrice(totals.price)}</div>`
+        : '';
+
+      let bodyHtml;
+      if (isChartMode) {
+        // 柱形图模式下，格子内只显示日期与金额，柱形图统一放在下方
+        bodyHtml = priceLine;
+      } else {
+        const energyLine = hasData
+          ? `<div class="cal-num cal-num-energy ${over ? 'over' : ''}">${fmtNum(totals.energy)} kcal</div>`
+          : `<div class="cal-num cal-num-empty">— kcal</div>`;
+        const proteinLine = hasData
+          ? `<div class="cal-num cal-num-protein ${proteinOver ? 'over' : ''}">${fmtNum(totals.protein)} g</div>`
+          : `<div class="cal-num cal-num-empty">— g</div>`;
+        bodyHtml = `<div class="cal-nums">${energyLine}${proteinLine}${priceLine}</div>`;
+      }
 
       const tip = hasData
-        ? `${dStr} · ${fmtNum(totals.energy)} kcal · ${fmtNum(totals.protein)} g 蛋白质`
+        ? `${dStr} · ${fmtNum(totals.energy)} kcal · ${fmtNum(totals.protein)} g 蛋白质${totals.price > 0 ? ' · ¥' + fmtPrice(totals.price) : ''}`
         : `${dStr} · 无记录`;
 
       html += `
         <div class="${classes}" data-date="${dStr}" title="${tip}">
           <div class="cal-date-num">${day}</div>
-          <div class="cal-nums">${energyLine}${proteinLine}</div>
+          ${bodyHtml}
         </div>`;
     }
     $('calendarGrid').innerHTML = html;
+
+    /* 整月柱形图 显示 / 隐藏 */
+    const chartWrap = $('calChartWrap');
+    if (chartWrap) {
+      chartWrap.style.display = isChartMode ? 'block' : 'none';
+      if (isChartMode) renderMonthChart();
+    }
+  }
+
+  /* ---------- 整月柱形图渲染 ---------- */
+  function renderMonthChart() {
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    let html = '';
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const items = allData[dStr] || [];
+      const hasData = items.length > 0;
+      const totals = computeTotals(items);
+
+      const ePct = (hasData && goals.energy > 0) ? Math.min(100, totals.energy / goals.energy * 100) : 0;
+      const pPct = (hasData && goals.protein > 0) ? Math.min(100, totals.protein / goals.protein * 100) : 0;
+      const eOver = hasData && goals.energy > 0 && totals.energy > goals.energy;
+      const pOver = hasData && goals.protein > 0 && totals.protein > goals.protein;
+
+      const tip = hasData
+        ? `${dStr} · ${fmtNum(totals.energy)} kcal · ${fmtNum(totals.protein)} g 蛋白质${totals.price > 0 ? ' · ¥' + fmtPrice(totals.price) : ''}`
+        : `${dStr} · 无记录`;
+
+      const showLabel = (day === 1 || day % 5 === 0);
+      const labelHtml = showLabel ? `<span class="cal-chart-day-label">${day}</span>` : '';
+
+      const eCls = 'cal-chart-bar energy' + (eOver ? ' over' : '') + (hasData ? '' : ' empty');
+      const pCls = 'cal-chart-bar protein' + (pOver ? ' over' : '') + (hasData ? '' : ' empty');
+
+      html += `<div class="cal-chart-group" title="${tip}">
+        <div class="${eCls}" style="height:${hasData ? ePct : 0}%"></div>
+        <div class="${pCls}" style="height:${hasData ? pPct : 0}%"></div>
+        ${labelHtml}
+      </div>`;
+    }
+    $('calChart').innerHTML = html;
   }
 
   function openCalendar() {
@@ -1938,6 +2098,12 @@
     calMonth += delta;
     if (calMonth < 0)  { calMonth = 11; calYear -= 1; }
     if (calMonth > 11) { calMonth = 0;  calYear += 1; }
+    renderCalendar();
+  }
+
+  /* ---------- 切换日历显示模式 ---------- */
+  function toggleCalendarMode() {
+    calendarMode = calendarMode === 'numeric' ? 'chart' : 'numeric';
     renderCalendar();
   }
 
@@ -2027,7 +2193,8 @@
         const items = allData[date];
         const t = computeTotals(items);
         const count = items.reduce((a, b) => a + b.count, 0);
-        const over = goals.energy > 0 && t.energy > goals.energy;
+        const over        = goals.energy > 0 && t.energy > goals.energy;
+        const proteinOver = goals.protein > 0 && t.protein > goals.protein;
         html += `
           <div class="history-row ${date === currentDate ? 'history-current' : ''}">
             <div class="history-date">
@@ -2036,7 +2203,7 @@
             </div>
             <div class="history-nutri">
               <span class="${over ? 'over' : ''}">⚡ ${fmtNum(t.energy)}</span>
-              <span>🥩 ${fmtNum(t.protein)}</span>
+              <span class="${proteinOver ? 'over-blue' : ''}">🥩 ${fmtNum(t.protein)}</span>
               <span>🧂 ${fmtNum(t.sodium)}</span>
             </div>
             <div class="history-actions">
@@ -2366,6 +2533,15 @@
       closeCalendar();
     });
 
+    // 点击日历空白处 → 切换数字 / 柱形图
+    const calModalBody = $('calendarModal').querySelector('.modal-body');
+    calModalBody.addEventListener('click', e => {
+      if (e.target.closest('button')) return;          // 点按钮不切换
+      if (e.target.closest('#calendarGrid')) return;   // 点日期格子不切换
+      if (e.target.closest('#calChart')) return;       // 点柱形图内部不切换
+      toggleCalendarMode();
+    });
+
     // 历史记录弹窗
     $('closeHistory').addEventListener('click', closeHistory);
     $('historyModal').addEventListener('click', e => {
@@ -2423,13 +2599,11 @@
       const formEl = $('foodForm');
       const formOpen = formEl && formEl.classList.contains('active');
       if (formOpen) {
-        // 用户按了返回键，但正在编辑 → 重新压入状态，停留在当前页面
         try {
           history.pushState({ __dietEditGuard: true }, '');
           backGuardPushed = true;
         } catch (e) {}
       } else {
-        // 表单未打开，允许正常的历史回退
         backGuardPushed = false;
       }
     });
