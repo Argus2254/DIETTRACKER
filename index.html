@@ -675,22 +675,30 @@
   }
   .calendar-day > .cal-num-price { margin-top: 2px; }
 
-  /* ---------- 整月柱形图 ---------- */
+  /* ---------- 整月柱形图（能量 / 蛋白质分开，上下两张） ---------- */
   .cal-chart-wrap {
     display: none;
     margin-top: 16px;
   }
-  .cal-chart-legend {
-    display: flex; gap: 12px; justify-content: center;
-    margin-bottom: 10px; font-size: 0.7rem;
-    color: var(--text-soft); flex-wrap: wrap;
+  .cal-chart-block {
+    margin-bottom: 22px;
+  }
+  .cal-chart-block:last-child { margin-bottom: 0; }
+  .cal-chart-title {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 0.78rem; font-weight: 700; color: var(--text-soft);
+    margin-bottom: 8px;
+  }
+  .cal-chart-title .mini-legend {
+    display: inline-flex; gap: 10px; align-items: center;
+    font-weight: 500; font-size: 0.68rem; color: var(--text-light);
   }
   .cal-chart {
     display: flex;
     align-items: flex-end;
     gap: 1px;
-    height: 150px;
-    padding: 0 2px 20px;
+    height: 110px;
+    padding: 0 2px 18px;
     border-bottom: 1px solid var(--border-strong);
   }
   .cal-chart-group {
@@ -700,24 +708,24 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    gap: 1px;
     position: relative;
   }
   .cal-chart-bar {
-    width: 45%;
-    max-width: 9px;
+    width: 70%;
+    max-width: 14px;
     min-height: 2px;
     border-radius: 2px 2px 0 0;
     transition: height 0.3s;
   }
   .cal-chart-bar.energy { background: var(--primary-dark); }
   .cal-chart-bar.energy.over { background: var(--red); }
+  .cal-chart-bar.energy.empty { background: #e8eef7; }
   .cal-chart-bar.protein { background: var(--green); }
   .cal-chart-bar.protein.over { background: var(--protein-over); }
-  .cal-chart-bar.empty { background: #e8eef7; }
+  .cal-chart-bar.protein.empty { background: #e8eef7; }
   .cal-chart-day-label {
     position: absolute;
-    bottom: -17px;
+    bottom: -15px;
     left: 50%;
     transform: translateX(-50%);
     font-size: 0.55rem;
@@ -786,7 +794,7 @@
     .cal-nums { margin-top: 3px; gap: 0; }
     .calendar-grid { gap: 4px; }
     .calendar-weekdays { gap: 4px; }
-    .cal-chart { height: 120px; }
+    .cal-chart { height: 90px; }
     .form-row.three-col { grid-template-columns: 1fr; }
     .form-row.two-col { grid-template-columns: 1fr; }
     .fm-actions { flex-direction: column; }
@@ -1022,15 +1030,28 @@
       <div class="calendar-weekdays" id="calendarWeekdays"></div>
       <div class="calendar-grid" id="calendarGrid"></div>
 
-      <!-- 整月柱形图 -->
+      <!-- 整月柱形图：能量 / 蛋白质 上下分开 -->
       <div class="cal-chart-wrap" id="calChartWrap">
-        <div class="cal-chart-legend">
-          <span class="cal-legend-item"><span class="cal-dot" style="background:var(--primary-dark)"></span>能量</span>
-          <span class="cal-legend-item"><span class="cal-dot" style="background:var(--green)"></span>蛋白质</span>
-          <span class="cal-legend-item"><span class="cal-dot" style="background:var(--red)"></span>能量超标</span>
-          <span class="cal-legend-item"><span class="cal-dot" style="background:var(--protein-over)"></span>蛋白质超标</span>
+        <div class="cal-chart-block">
+          <div class="cal-chart-title">
+            ⚡ 能量
+            <span class="mini-legend">
+              <span class="cal-legend-item"><span class="cal-dot" style="background:var(--primary-dark)"></span>正常</span>
+              <span class="cal-legend-item"><span class="cal-dot" style="background:var(--red)"></span>超标</span>
+            </span>
+          </div>
+          <div class="cal-chart" id="calChartEnergy"></div>
         </div>
-        <div class="cal-chart" id="calChart"></div>
+        <div class="cal-chart-block">
+          <div class="cal-chart-title">
+            🥩 蛋白质
+            <span class="mini-legend">
+              <span class="cal-legend-item"><span class="cal-dot" style="background:var(--green)"></span>正常</span>
+              <span class="cal-legend-item"><span class="cal-dot" style="background:var(--protein-over)"></span>超标</span>
+            </span>
+          </div>
+          <div class="cal-chart" id="calChartProtein"></div>
+        </div>
       </div>
 
       <div class="cal-legend">
@@ -2013,16 +2034,12 @@
       if (isSelected) classes += ' selected';
       if (isFuture)   classes += ' future';
 
-      /* 每日总金额（有消费时才显示） */
-      const priceLine = (hasData && totals.price > 0)
-        ? `<div class="cal-num cal-num-price">¥${fmtPrice(totals.price)}</div>`
-        : '';
-
-      let bodyHtml;
-      if (isChartMode) {
-        // 柱形图模式下，格子内只显示日期与金额，柱形图统一放在下方
-        bodyHtml = priceLine;
-      } else {
+      let bodyHtml = '';
+      if (!isChartMode) {
+        /* 数字模式：显示能量、蛋白质、金额 */
+        const priceLine = (hasData && totals.price > 0)
+          ? `<div class="cal-num cal-num-price">¥${fmtPrice(totals.price)}</div>`
+          : '';
         const energyLine = hasData
           ? `<div class="cal-num cal-num-energy ${over ? 'over' : ''}">${fmtNum(totals.energy)} kcal</div>`
           : `<div class="cal-num cal-num-empty">— kcal</div>`;
@@ -2031,6 +2048,7 @@
           : `<div class="cal-num cal-num-empty">— g</div>`;
         bodyHtml = `<div class="cal-nums">${energyLine}${proteinLine}${priceLine}</div>`;
       }
+      /* 柱形图模式：格子内不显示任何数值，只保留日期数字 */
 
       const tip = hasData
         ? `${dStr} · ${fmtNum(totals.energy)} kcal · ${fmtNum(totals.protein)} g 蛋白质${totals.price > 0 ? ' · ¥' + fmtPrice(totals.price) : ''}`
@@ -2044,7 +2062,7 @@
     }
     $('calendarGrid').innerHTML = html;
 
-    /* 整月柱形图 显示 / 隐藏 */
+    /* 柱形图 显示 / 隐藏 */
     const chartWrap = $('calChartWrap');
     if (chartWrap) {
       chartWrap.style.display = isChartMode ? 'block' : 'none';
@@ -2052,10 +2070,12 @@
     }
   }
 
-  /* ---------- 整月柱形图渲染 ---------- */
+  /* ---------- 整月柱形图：能量、蛋白质上下分开 ---------- */
   function renderMonthChart() {
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    let html = '';
+    let energyHtml = '';
+    let proteinHtml = '';
+
     for (let day = 1; day <= daysInMonth; day++) {
       const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       const items = allData[dStr] || [];
@@ -2074,16 +2094,19 @@
       const showLabel = (day === 1 || day % 5 === 0);
       const labelHtml = showLabel ? `<span class="cal-chart-day-label">${day}</span>` : '';
 
-      const eCls = 'cal-chart-bar energy' + (eOver ? ' over' : '') + (hasData ? '' : ' empty');
-      const pCls = 'cal-chart-bar protein' + (pOver ? ' over' : '') + (hasData ? '' : ' empty');
+      energyHtml += `<div class="cal-chart-group" title="${tip}">
+        <div class="cal-chart-bar energy${eOver ? ' over' : ''}${hasData ? '' : ' empty'}" style="height:${hasData ? ePct : 0}%"></div>
+        ${labelHtml}
+      </div>`;
 
-      html += `<div class="cal-chart-group" title="${tip}">
-        <div class="${eCls}" style="height:${hasData ? ePct : 0}%"></div>
-        <div class="${pCls}" style="height:${hasData ? pPct : 0}%"></div>
+      proteinHtml += `<div class="cal-chart-group" title="${tip}">
+        <div class="cal-chart-bar protein${pOver ? ' over' : ''}${hasData ? '' : ' empty'}" style="height:${hasData ? pPct : 0}%"></div>
         ${labelHtml}
       </div>`;
     }
-    $('calChart').innerHTML = html;
+
+    $('calChartEnergy').innerHTML = energyHtml;
+    $('calChartProtein').innerHTML = proteinHtml;
   }
 
   function openCalendar() {
@@ -2538,7 +2561,7 @@
     calModalBody.addEventListener('click', e => {
       if (e.target.closest('button')) return;          // 点按钮不切换
       if (e.target.closest('#calendarGrid')) return;   // 点日期格子不切换
-      if (e.target.closest('#calChart')) return;       // 点柱形图内部不切换
+      if (e.target.closest('#calChartWrap')) return;   // 点柱形图区域不切换
       toggleCalendarMode();
     });
 
